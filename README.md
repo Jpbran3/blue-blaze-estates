@@ -61,7 +61,7 @@ counts; no applicant data) to the Vercel runtime logs.
 - `app/apply/page.tsx` — rental application form
 - `app/cities/[citySlug]/page.tsx` — units within a property group
 - `app/admin/page.tsx` — owner dashboard (review applications, manage listings)
-- `lib/screenTenant.ts` — AI screening rules (felony, rent-to-income, etc.)
+- `lib/screenTenant.ts` — AI screening rules (rent-to-income and rental history)
 - `prisma/seed.ts` — initial property group + sample listing
 - `app/privacy-policy`, `app/terms-and-conditions`, `app/accessibility` — legal pages (linked from the footer)
 - `lib/adminAuth.ts` — shared admin auth; fails closed when `ADMIN_PASSWORD` is unset
@@ -69,7 +69,7 @@ counts; no applicant data) to the Vercel runtime logs.
 
 ## Compliance notes
 - **SSNs and driver's licence numbers are not collected.** The `ssn`, `spouseSsn`, `driversLicense` and `spouseDriversLicense` columns are retained for legacy rows only — never write to them.
-- **Household composition is never scored.** Familial status is protected under the Fair Housing Act; `lib/screenTenant.ts` withholds those fields from the model entirely.
+- **Household composition and criminal history are never scored.** Familial status is protected under the Fair Housing Act; the public form, API, and screening prompt do not collect or send those fields.
 - Purge legacy SSN / driver's-licence / children data with `npm run db:purge-sensitive -- --dry-run`, then `-- --confirm`.
 
 ## Branding

@@ -37,7 +37,6 @@ export interface ApplicationData {
   previousLandlordPhone?: string | null;
   previousAddressRented?: string | null;
   previousRentAmount?: string | null;
-  felonyHistory?: string | null;
   interest?: string | null;
   electronicSignature?: string | null;
   signatureDate?: string | null;
@@ -52,17 +51,8 @@ export interface ApplicationData {
 //      class under the Fair Housing Act and the Illinois Human Rights Act, so
 //      occupant counts, children, and "unrelated adults" are not sent to the
 //      model at all (see buildUserMessage) and carry no scoring weight.
-//   2. There is no short-circuit. Every application is evaluated on all rules
-//      regardless of what the felony field says.
-//
-// The felony rule below reflects the owner's stated policy: a reported felony
-// lands the application at 1 so it surfaces at the bottom of the queue for
-// human review. It is NOT an automatic denial, and the summary must say so.
-// [NEEDS OWNER SIGN-OFF] — HUD guidance treats criminal-history screening
-// without individualized assessment (nature, recency, relevance of the offense)
-// as a disparate-impact risk. Scoring every felony 1 regardless of what it was
-// or when it happened preserves most of that exposure even though the hard stop
-// is gone. The owner should confirm this policy in writing.
+//   2. Criminal history is not collected or sent to this tool. Any legally
+//      required background check must use a separate, counsel-reviewed process.
 const SYSTEM_PROMPT = `You are a tenant screening assistant for Blue Blaze Estates, a residential property company in Illinois. Evaluate the rental application below and return a preliminary score and summary.
 
 Your output is ADVISORY ONLY. A person at Blue Blaze Estates reviews every application and makes the final decision. Nothing you return approves or denies anyone.
@@ -92,16 +82,9 @@ Strong: current AND previous landlord provided, both with a phone.
 Moderate: only one landlord provided, or landlords provided without phones.
 Weak: no landlord information at all.
 
-RULE 4 — CRIMINAL HISTORY:
-Evaluate this AFTER completing Rules 1-3 — never let it stop the evaluation.
-If felonyHistory contains "yes" or describes any conviction, set the final score to 1, but still report the full assessment from Rules 1-3 in your summary.
-In that case the summary MUST state, verbatim as its final sentence: "A reported felony is flagged for individualized review by Blue Blaze Estates, not an automatic denial."
-If felonyHistory is blank, "no", or does not describe a conviction, this rule changes nothing.
-
 SCORING:
 Derive a base score 2-10 from Rules 2-3.
 Subtract the rent-to-income penalty from Rule 1. Minimum score after penalty is 2.
-Apply Rule 4 last: a reported felony sets the score to 1 regardless of the above.
 
 Score guide:
 9-10: Excellent — strong income, good ratio, solid rental history
@@ -157,8 +140,6 @@ function buildUserMessage(
     ["Previous Landlord Provided", app.previousLandlord ? "yes" : "no"],
     ["Previous Landlord Phone Provided", app.previousLandlordPhone ? "yes" : "no"],
     ["Previous Rent Amount", app.previousRentAmount],
-    // Criminal history — Rule 4. Disclosed in the privacy policy.
-    ["Felony History", app.felonyHistory],
   ];
 
   const lines = fields.map(

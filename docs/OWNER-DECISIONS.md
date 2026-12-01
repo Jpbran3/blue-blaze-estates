@@ -28,13 +28,9 @@ place so the risk stays visible to future maintainers.
 These were explained and accepted, and they remain the largest legal risk in
 the project:
 
-- **Criminal history.** A reported felony sets the preliminary score to 1
-  regardless of the offence, its recency, or its relevance to tenancy. HUD
-  guidance treats criminal-history screening without individualised assessment
-  as a disparate-impact risk under the Fair Housing Act. The automatic
-  short-circuit was removed and the result is surfaced for human review rather
-  than as an automatic denial, but scoring every felony at 1 preserves most of
-  the underlying exposure.
+- **Criminal history.** The former felony question and automated scoring rule
+  were removed on 2026-11-30. Any legally required background check must use a
+  separate, counsel-reviewed process with individualized assessment.
 - **Income.** The rules reward having an employer and stated wages and penalise
   their absence. Illinois protects **source of income** in housing, so criteria
   built around wage employment may disadvantage applicants using housing

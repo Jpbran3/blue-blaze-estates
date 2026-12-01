@@ -52,7 +52,6 @@ const EMPTY_FORM = {
   previousLandlordPhone: "",
   previousAddressRented: "",
   previousRentAmount: "",
-  felonyHistory: "",
   interest: "",
   listingId: "",
   electronicSignature: "",
@@ -650,15 +649,6 @@ function ApplyForm() {
       {/* Additional */}
       <SectionHeader>Additional Information</SectionHeader>
       <div className="space-y-4">
-        <Field label="Have you or anyone residing in the home ever been convicted of a felony?">
-          <input
-            type="text"
-            value={form.felonyHistory}
-            onChange={(e) => set("felonyHistory", e.target.value)}
-            placeholder="Yes or No — please explain if yes"
-            className={inputCls()}
-          />
-        </Field>
         <Field label="Which city are you interested in?">
           <select
             value={selectedCitySlug}

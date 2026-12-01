@@ -61,7 +61,6 @@ interface Application {
   previousLandlordPhone?: string | null;
   previousAddressRented?: string | null;
   previousRentAmount?: string | null;
-  felonyHistory?: string | null;
   interest?: string | null;
   electronicSignature?: string | null;
   signatureDate?: string | null;
@@ -112,7 +111,6 @@ const APPLICATION_FIELDS: [string, keyof Application][] = [
   ["Previous Landlord Phone", "previousLandlordPhone"],
   ["Previous Address Rented", "previousAddressRented"],
   ["Previous Rent", "previousRentAmount"],
-  ["Felony History", "felonyHistory"],
   ["Electronic Signature", "electronicSignature"],
   ["Signature Date", "signatureDate"],
 ];

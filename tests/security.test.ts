@@ -25,6 +25,11 @@ test("application allowlist discards SSN/licence/child data and internal screeni
   assert.equal(result.listingId, null);
 });
 
+test("application allowlist discards criminal-history fields", () => {
+  const result = parseApplication({ ...valid, felonyHistory: "yes" });
+  assert.equal("felonyHistory" in result, false);
+});
+
 test("reject malformed, oversized, missing required fields and unsafe coercions", () => {
   for (const body of [{ ...valid, listingId: {} }, { ...valid, phone: [] }, { ...valid, applicantName: " " }, { ...valid, electronicSignature: "" }, { ...valid, employer: "x".repeat(2001) }, { ...valid, occupantCount: "-1" }]) {
     assert.throws(() => parseApplication(body), RequestError);

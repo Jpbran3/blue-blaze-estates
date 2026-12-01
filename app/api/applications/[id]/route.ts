@@ -41,7 +41,6 @@ const EDITABLE_FIELDS = [
   "previousLandlordPhone",
   "previousAddressRented",
   "previousRentAmount",
-  "felonyHistory",
   "electronicSignature",
   "signatureDate",
 ] as const;

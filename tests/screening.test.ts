@@ -86,7 +86,6 @@ test("the fields that scoring rules need are still sent", () => {
     "app.monthlyWages",
     "app.employmentDuration",
     "app.currentTenancyDuration",
-    "app.felonyHistory",
   ]) {
     assert.equal(payload.includes(required), true, `${required} must be sent`);
   }
@@ -97,7 +96,6 @@ test("screening criteria and thresholds are unchanged", () => {
   assert.match(source, /ratio > 0\.33/); // rent-to-income threshold
   assert.match(source, /deduct 3-4 points/); // over-threshold penalty
   assert.match(source, /deduct 2 points/); // undisclosed-income penalty
-  assert.match(source, /set the final score to 1/); // felony outcome
   assert.match(source, /roughly 55% of base score/); // employment weight
   assert.match(source, /roughly 45% of base score/); // rental-history weight
 });

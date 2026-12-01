@@ -28,7 +28,7 @@ export default function PrivacyPolicyPage() {
         details, your spouse&apos;s details if you provide them, the total
         number of people who would live in the home, the names of any other
         adults who would live with you, your rental history and landlord
-        contacts, your answer to the criminal-history question, which unit you
+        contacts, which unit you
         are interested in, and your typed electronic signature.
       </p>
       <p>
@@ -85,7 +85,7 @@ export default function PrivacyPolicyPage() {
         employment details for your spouse if you provided them; how long you
         have lived at your current address and what you pay there and paid
         previously; whether you supplied a current and previous landlord and a
-        phone number for each; and your answer to the criminal-history question.
+        phone number for each.
       </p>
       <p>
         <strong>What is deliberately withheld from it:</strong> your name,

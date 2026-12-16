@@ -92,14 +92,13 @@ Score guide:
 5-6:  Fair — some concerns, worth a conversation
 3-4:  Poor — significant gaps in income, bad ratio, or missing rental history
 2:    Very poor — nearly no qualifying information provided
-1:    Felony reported — flagged for individualized human review
 
 SUMMARY: 2-4 sentences. Always include the rent-to-income result with actual dollar figures. Include the top positive and the top concern.
 
 NEVER base any part of the score or summary on, or make any reference to, the following — doing so is unlawful housing discrimination: race, color, religion, sex, national origin, disability, familial status, age, marital status, number or presence of children, household size, sexual orientation, gender identity, military status, order of protection status, or source of income (including housing vouchers or public assistance). Do not infer any of these from names, addresses, or employers. You are not given the applicant's date of birth, and you must never ask for it, infer an age, or refer to age in any way.
 
 OUTPUT: Respond ONLY with valid JSON — no markdown, no explanation, no preamble:
-{"score": <integer 1-10>, "summary": "<string>"}`;
+{"score": <integer 2-10>, "summary": "<string>"}`;
 
 function buildUserMessage(
   app: ApplicationData,
@@ -167,9 +166,17 @@ export async function screenTenant(
   const client = new Anthropic({ apiKey });
 
   try {
+    // claude-sonnet-4-5 was retired on the Claude API on 2026-11-30; every call
+    // after that failed and applications silently saved unscored. If this model
+    // is ever retired too, the "Anthropic API call failed" log line shows it.
+    //
+    // Thinking is always on for this model and counts toward max_tokens, so the
+    // budget covers reasoning plus the short JSON reply. Low effort keeps a
+    // simple scoring task cheap.
     const message = await client.messages.create({
-      model: "claude-sonnet-4-5",
-      max_tokens: 512,
+      model: "claude-sonnet-5-5",
+      max_tokens: 4000,
+      output_config: { effort: "low" },
       system: SYSTEM_PROMPT,
       messages: [
         {
@@ -189,9 +196,18 @@ export async function screenTenant(
       at: new Date().toISOString(),
     }));
 
+    if (message.stop_reason === "refusal" || message.stop_reason === "max_tokens") {
+      console.error(`Screening stopped early (${message.stop_reason}) for application:`, application.id ?? null);
+      return { score: 0, summary: "Screening error — please review manually." };
+    }
+
     // Do NOT log `raw` — the summary contains the applicant's income figures
     // and other personal data, which would land in Vercel's runtime logs.
-    const raw = message.content[0].type === "text" ? message.content[0].text : "";
+    // The response starts with a thinking block, so find the text block by type.
+    const raw = message.content
+      .filter((block) => block.type === "text")
+      .map((block) => block.text)
+      .join("");
 
     const jsonMatch = raw.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
@@ -200,7 +216,9 @@ export async function screenTenant(
 
     const parsed = JSON.parse(jsonMatch[0]) as { score: number; summary: string };
     if (
-      typeof parsed.score !== "number" ||
+      !Number.isInteger(parsed.score) ||
+      parsed.score < 1 ||
+      parsed.score > 10 ||
       typeof parsed.summary !== "string"
     ) {
       return { score: 0, summary: "Screening error — please review manually." };

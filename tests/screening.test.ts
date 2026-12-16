@@ -180,3 +180,15 @@ test("the admin dashboard does not display SSN or driver's licence", () => {
     assert.equal(admin.includes(banned), false, `${banned} must not be displayed`);
   }
 });
+
+test("screening uses a live model and reads the reply by block type", () => {
+  // claude-sonnet-4-5 was retired 2026-11-30; every call after that failed and
+  // applications saved with no AI score. Current models also open the response
+  // with a thinking block, so content[0] is not the JSON reply.
+  const model = source.match(/model:\s*"([^"]+)"/)?.[1];
+  assert.ok(model, "screening model must be a string literal");
+  for (const retired of ["claude-sonnet-4-5", "claude-sonnet-4-0", "claude-3"]) {
+    assert.equal(model.startsWith(retired), false, `${model} is retired`);
+  }
+  assert.equal(/content\[0\]/.test(source), false, "find the text block by type, not content[0]");
+});

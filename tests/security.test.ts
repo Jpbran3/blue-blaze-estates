@@ -89,3 +89,16 @@ test("external links in app/ and components/ set rel=\"noopener noreferrer\"", (
   // privacy policy must be found, or the regex has silently stopped matching.
   assert.ok(checked >= 2, `expected to check at least 2 external links, checked ${checked}`);
 });
+
+test("manual screening endpoint is admin-only and only fills pending scores", () => {
+  const src = fs.readFileSync(
+    path.join(process.cwd(), "app/api/applications/[id]/screen/route.ts"),
+    "utf8"
+  );
+  const auth = src.indexOf("isAuthenticated()");
+  assert.ok(auth > 0 && auth < src.indexOf("findUnique"), "auth check must run before any DB read");
+  // The applicant's human-only-review choice must be honoured before any model call.
+  assert.ok(src.indexOf("manualReviewRequested") < src.indexOf("screenTenant("));
+  // Retry for missing scores only — never re-roll an existing one.
+  assert.ok(src.indexOf("aiScore > 0") < src.indexOf("screenTenant("));
+});

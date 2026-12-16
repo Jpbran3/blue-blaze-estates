@@ -1021,6 +1021,8 @@ function ApplicationsTab() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [screeningId, setScreeningId] = useState<string | null>(null);
+  const [screenError, setScreenError] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     const res = await fetch("/api/applications");
@@ -1040,6 +1042,29 @@ function ApplicationsTab() {
       body: JSON.stringify({ status: "contacted" }),
     });
     load();
+  }
+
+  // Re-runs AI scoring for an application whose score is still pending.
+  async function runScreening(id: string) {
+    setScreeningId(id);
+    setScreenError((cur) => ({ ...cur, [id]: "" }));
+    try {
+      const res = await fetch(`/api/applications/${id}/screen`, { method: "POST" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setScreenError((cur) => ({
+          ...cur,
+          [id]: typeof data.error === "string" ? data.error : "Scoring failed. Please try again.",
+        }));
+        return;
+      }
+      const updated: Application = await res.json();
+      setApps((cur) => cur.map((x) => (x.id === id ? { ...x, ...updated } : x)));
+    } catch {
+      setScreenError((cur) => ({ ...cur, [id]: "Network error. Please try again." }));
+    } finally {
+      setScreeningId(null);
+    }
   }
 
   async function archive(id: string) {
@@ -1224,10 +1249,28 @@ function ApplicationsTab() {
                             <p className="text-sm text-gray-600">{a.aiSummary}</p>
                           )}
                         </div>
-                      ) : (
+                      ) : a.manualReviewRequested ? (
                         <p className="mb-5 text-xs text-gray-600 italic">
-                          Screening pending...
+                          No AI score: this applicant asked for a human-only review.
                         </p>
+                      ) : (
+                        <div className="mb-5 flex flex-wrap items-center gap-3">
+                          <p className="text-xs text-gray-600 italic">AI score pending.</p>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); runScreening(a.id); }}
+                            disabled={screeningId === a.id}
+                            aria-busy={screeningId === a.id}
+                            className="rounded-md bg-blue-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 disabled:opacity-60"
+                          >
+                            {screeningId === a.id ? "Scoring…" : "Run AI score"}
+                          </button>
+                          {screenError[a.id] && (
+                            <p role="alert" className="w-full text-xs text-red-700">
+                              {screenError[a.id]}
+                            </p>
+                          )}
+                        </div>
                       )}
 
                       {/* Field grid — view or edit mode */}

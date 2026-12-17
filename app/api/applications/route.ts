@@ -89,33 +89,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const { listingId: rawListingId, ...fields } = input;
-
-  // Normalize listingId: the form sends "" when no unit is selected. An empty
-  // string (or any id that doesn't match a real listing) would violate the
-  // Listing foreign key and make the insert fail, so coerce those to null.
-  let listingId: string | null = rawListingId;
-
-  // Look up the unit's rent for screening, and verify the listing actually
-  // exists — if it doesn't, drop the link rather than fail the foreign key.
-  let rentPrice: number | null = null;
-  if (listingId) {
-    const lookupId = listingId;
-    try {
-      const listing = await withDbRetry(
-        () => prisma.listing.findUnique({ where: { id: lookupId } }),
-        "listing lookup"
-      );
-      if (listing) {
-        rentPrice = listing.rentPrice ?? null;
-      } else {
-        listingId = null; // referenced unit no longer exists
-      }
-    } catch (err) {
-      logFailure("Listing lookup failed (saving without listing link)", err);
-      listingId = null;
-    }
+  const { listingId, ...fields } = input;
+  const listing = listingId ? await withDbRetry(
+    () => prisma.listing.findUnique({ where: { id: listingId } }), "listing lookup"
+  ) : null;
+  if (!listing || listing.status !== "available" || listing.rentPrice <= 0) {
+    return NextResponse.json({ error: "Please choose an available home before applying." }, { status: 409 });
   }
+  const rentPrice = listing.rentPrice;
 
   // 1) Save the application. This is the only step allowed to fail the request.
   let application;
@@ -125,6 +106,7 @@ export async function POST(request: NextRequest) {
         prisma.application.create({
           data: {
             ...fields,
+            interest: listing.title,
             listingId,
             rentPrice,
             // ssn / spouseSsn / childrenResiding are intentionally never written.
@@ -148,7 +130,7 @@ export async function POST(request: NextRequest) {
       await withDbRetry(
         () =>
           prisma.application.update({
-            where: { id: application.id },
+            where: { id: application.id, listingId, rentPrice },
             data: { aiScore: result.score, aiSummary: result.summary },
           }),
         "application screening update"

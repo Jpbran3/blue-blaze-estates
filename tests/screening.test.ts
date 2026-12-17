@@ -180,3 +180,32 @@ test("the admin dashboard does not display SSN or driver's licence", () => {
     assert.equal(admin.includes(banned), false, `${banned} must not be displayed`);
   }
 });
+
+test("screening uses a live model and reads the reply by block type", () => {
+  // claude-sonnet-4-5 was retired 2026-11-30; every call after that failed and
+  // applications saved with no AI score. Current models also open the response
+  // with a thinking block, so content[0] is not the JSON reply.
+  const model = source.match(/model:\s*"([^"]+)"/)?.[1];
+  assert.ok(model, "screening model must be a string literal");
+  for (const retired of ["claude-sonnet-4-5", "claude-sonnet-4-0", "claude-3"]) {
+    assert.equal(model.startsWith(retired), false, `${model} is retired`);
+  }
+  assert.equal(/content\[0\]/.test(source), false, "find the text block by type, not content[0]");
+});
+
+test("applications require available homes and use the server rent", () => {
+  const route = fs.readFileSync("app/api/applications/route.ts", "utf8");
+  const guard = route.indexOf('!listing || listing.status !== "available" || listing.rentPrice <= 0');
+  assert.ok(guard >= 0 && guard < route.indexOf("prisma.application.create"));
+  assert.match(route, /const rentPrice = listing.rentPrice/);
+  assert.match(route, /interest: listing.title/);
+});
+
+test("reassignment clears stale scores and feedback stays outside the model", () => {
+  const review = fs.readFileSync("app/api/applications/[id]/review/route.ts", "utf8");
+  assert.equal(review.match(/await isAuthenticated\(\)/g)?.length, 2);
+  assert.match(review, /rentPrice: unit.rentPrice, aiScore: null, aiSummary: null/);
+  assert.match(review, /app.aiSummary !== body.summary/);
+  assert.doesNotMatch(review, /screenTenant/);
+  assert.doesNotMatch(payload, /feedback/i);
+});

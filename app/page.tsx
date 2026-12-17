@@ -143,10 +143,10 @@ export default async function HomePage() {
             soon as we can.
           </p>
           <Link
-            href="/apply"
+            href="/homes"
             className="bg-white text-blue-900 font-semibold px-10 py-4 rounded-lg text-lg hover:bg-blue-100 transition-colors duration-200 inline-block"
           >
-            Start Your Application
+            View Available Homes
           </Link>
         </div>
       </section>

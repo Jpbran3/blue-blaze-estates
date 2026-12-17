@@ -7,12 +7,6 @@ import { Suspense } from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
-interface City {
-  id: string;
-  name: string;
-  slug: string;
-}
-
 interface Listing {
   id: string;
   title: string;
@@ -143,8 +137,7 @@ const inputCls = (hasError?: boolean) =>
 
 function ApplyForm() {
   const searchParams = useSearchParams();
-  const cityParam = searchParams.get("city");
-
+  const unit = searchParams.get("unit");
   const today = new Date().toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
@@ -156,29 +149,21 @@ function ApplyForm() {
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [submitError, setSubmitError] = useState("");
   const [spouseOpen, setSpouseOpen] = useState(false);
-  const [cities, setCities] = useState<City[]>([]);
-  const [listings, setListings] = useState<Listing[]>([]);
-  const [selectedCitySlug, setSelectedCitySlug] = useState("");
+  const [listings, setListings] = useState<Listing[] | null>(null);
   const errorSummaryRef = React.useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    fetch("/api/cities")
-      .then((r) => r.json())
-      .then(setCities)
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (cityParam) setSelectedCitySlug(cityParam);
-  }, [cityParam]);
-
-  useEffect(() => {
-    if (!selectedCitySlug) { setListings([]); return; }
-    fetch(`/api/listings?citySlug=${selectedCitySlug}&status=available`)
-      .then((r) => r.json())
+    fetch("/api/listings?status=available")
+      .then(response => response.ok ? response.json() : [])
       .then(setListings)
       .catch(() => setListings([]));
-  }, [selectedCitySlug]);
+  }, []);
+
+  const listing = listings?.find(item => item.id === unit && item.rentPrice > 0);
+  if (!listing) return <p className="py-8">
+    {listings ? "Select an available home to apply. " : "Loading homes… "}
+    <Link className="underline" href="/homes">View available homes</Link>
+  </p>;
 
   function set(field: FormKey, value: string) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -213,9 +198,9 @@ function ApplyForm() {
       const res = await fetch("/api/applications", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, signatureDate: today }),
+        body: JSON.stringify({ ...form, listingId: unit, signatureDate: today }),
       });
-      if (res.status === 429) {
+      if (res.status === 429 || res.status === 409) {
         // Rate limited: an immediate retry fails again, so show the server's message.
         const data = await res.json().catch(() => null);
         setSubmitError(data?.error || "Too many submissions. Please call us directly.");
@@ -253,6 +238,9 @@ function ApplyForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-2" noValidate>
+      <p className="rounded-lg bg-blue-50 p-4 font-semibold text-blue-900">
+        {listing.title} · ${listing.rentPrice.toLocaleString()}/mo · <Link href="/homes" className="underline">Choose another home</Link>
+      </p>
       {/*
         Validation summary. role="alert" announces it when it appears, and
         tabIndex={-1} lets handleSubmit move focus here so the failure is
@@ -646,50 +634,6 @@ function ApplyForm() {
         </Field>
       </div>
 
-      {/* Additional */}
-      <SectionHeader>Additional Information</SectionHeader>
-      <div className="space-y-4">
-        <Field label="Which city are you interested in?">
-          <select
-            value={selectedCitySlug}
-            onChange={(e) => {
-              setSelectedCitySlug(e.target.value);
-              set("listingId", "");
-              set("interest", "");
-            }}
-            className="w-full border border-gray-500 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="">— Select a city —</option>
-            {cities.map((c) => (
-              <option key={c.id} value={c.slug}>{c.name}</option>
-            ))}
-          </select>
-        </Field>
-        {selectedCitySlug && (
-          <Field label="Select a unit">
-            <select
-              value={form.listingId}
-              onChange={(e) => {
-                const listing = listings.find((l) => l.id === e.target.value);
-                set("listingId", e.target.value);
-                set("interest", listing?.title ?? "");
-              }}
-              className="w-full border border-gray-500 rounded-lg px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">— Select a unit —</option>
-              {listings.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.title} — ${l.rentPrice.toLocaleString()}/mo
-                </option>
-              ))}
-              {listings.length === 0 && (
-                <option disabled>No units available in this city</option>
-              )}
-            </select>
-          </Field>
-        )}
-      </div>
-
       {/* Disclosure */}
       <SectionHeader>Disclosure</SectionHeader>
       <div className="bg-gray-50 border border-gray-200 rounded-lg px-4 py-3 text-sm text-gray-700 space-y-3">
@@ -705,8 +649,7 @@ function ApplyForm() {
           </strong>{" "}
           Blue Blaze Estates uses an automated tool to produce a preliminary
           score and summary. It considers your employment,
-          income, rental history and your answer to the criminal-history
-          question; it is not given your name, address, contact details, or who
+          income, rental history and listing rent. It is not given your name, address, contact details, or who
           would live in the home. That score is only a starting point — a person
           at Blue Blaze Estates reviews every application and makes the final
           decision. No application is approved or denied automatically. You may

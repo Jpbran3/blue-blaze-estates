@@ -23,7 +23,7 @@ export default function ListingCard({
   rentPrice,
   imageUrl,
   images,
-  citySlug,
+  id,
 }: ListingCardProps) {
   const allImages =
     images && images.length > 0 ? images : imageUrl ? [imageUrl] : [];
@@ -115,7 +115,7 @@ export default function ListingCard({
               <span className="text-sm font-normal text-gray-500">/mo</span>
             </span>
             <Link
-              href={`/apply?city=${citySlug}`}
+              href={`/apply?unit=${id}`}
               className="bg-blue-900 hover:bg-blue-800 text-white text-sm font-medium px-4 py-2 rounded-lg transition-colors duration-200"
             >
               Apply Now

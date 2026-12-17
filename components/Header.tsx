@@ -58,10 +58,10 @@ export default function Header() {
             Home
           </Link>
           <Link
-            href="/apply"
+            href="/homes"
             className="bg-white text-blue-900 px-4 py-2 rounded-full font-semibold hover:bg-blue-100 transition-colors"
           >
-            Apply Now
+            View Available Homes
           </Link>
         </nav>
 
@@ -101,11 +101,11 @@ export default function Header() {
             Home
           </Link>
           <Link
-            href="/apply"
+            href="/homes"
             className="bg-white text-blue-900 px-4 py-2 rounded-full font-semibold hover:bg-blue-100 transition-colors text-center"
             onClick={() => setMenuOpen(false)}
           >
-            Apply Now
+            View Available Homes
           </Link>
         </nav>
       )}

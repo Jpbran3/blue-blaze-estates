@@ -43,6 +43,7 @@ export async function POST(
     );
   }
 
+  if (!application.rentPrice) return NextResponse.json({ error: "Assign a unit first." }, { status: 409 });
   const result = await screenTenant(application, application.rentPrice);
   if (result.score <= 0) {
     // result.summary is a fixed error string (never applicant data), e.g.
@@ -52,7 +53,7 @@ export async function POST(
   }
 
   const updated = await prisma.application.update({
-    where: { id },
+    where: { id, aiScore: application.aiScore, listingId: application.listingId, rentPrice: application.rentPrice },
     data: { aiScore: result.score, aiSummary: result.summary },
   });
   return NextResponse.json(updated);

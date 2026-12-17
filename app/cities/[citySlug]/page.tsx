@@ -98,10 +98,10 @@ export default async function CityPage({ params }: Props) {
               No units currently available. Check back soon!
             </p>
             <Link
-              href="/apply"
+              href="/homes"
               className="bg-blue-900 text-white px-6 py-3 rounded-lg hover:bg-blue-800 transition-colors duration-200"
             >
-              Join the Waitlist
+              View available homes
             </Link>
           </div>
         ) : (
@@ -114,8 +114,7 @@ export default async function CityPage({ params }: Props) {
                 parsedImages = [];
               }
               return (
-                <ListingCard
-                  key={listing.id}
+                <div key={listing.id} id={listing.id}><ListingCard
                   id={listing.id}
                   title={listing.title}
                   description={listing.description}
@@ -125,27 +124,12 @@ export default async function CityPage({ params }: Props) {
                   imageUrl={listing.imageUrl}
                   images={parsedImages}
                   citySlug={city.slug}
-                />
+                /></div>
               );
             })}
           </div>
         )}
 
-        {/* CTA */}
-        <div className="mt-16 bg-gray-50 border border-gray-200 rounded-xl p-8 text-center">
-          <h2 className="text-xl font-semibold text-gray-800 mb-2">
-            Interested in a Unit?
-          </h2>
-          <p className="text-gray-600 mb-5">
-            Submit an application and we&apos;ll reach out to schedule a showing.
-          </p>
-          <Link
-            href={`/apply?city=${city.slug}`}
-            className="bg-blue-900 text-white font-semibold px-8 py-3 rounded-lg hover:bg-blue-800 transition-colors duration-200 inline-block"
-          >
-            Apply Now
-          </Link>
-        </div>
       </main>
       <Footer />
     </>

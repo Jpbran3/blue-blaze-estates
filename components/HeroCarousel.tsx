@@ -63,16 +63,16 @@ export default function HeroCarousel() {
         </p>
         <div className="flex flex-col sm:flex-row gap-4 justify-center">
           <a
-            href="#cities"
+            href="/homes"
             className="bg-white text-blue-900 font-semibold px-8 py-3 rounded-lg hover:bg-blue-100 transition-colors duration-200"
           >
-            Browse Properties
+            View Available Homes
           </a>
           <Link
-            href="/apply"
+            href="#cities"
             className="border-2 border-white text-white font-semibold px-8 py-3 rounded-lg hover:bg-white hover:text-blue-900 transition-colors duration-200"
           >
-            Apply Now
+            Browse by City
           </Link>
         </div>
       </div>

@@ -81,7 +81,7 @@ const APPLICATION_FIELDS: [string, keyof Application][] = [
   ["Full Name", "applicantName"],
   ["Phone", "phone"],
   ["Email", "email"],
-  ["Interest / Unit", "interest"],
+
   ["Present Address", "presentAddress"],
   ["Town, State, Zip", "townStateZip"],
   ["Birth Date", "birthDate"],
@@ -131,7 +131,7 @@ function printApplication(a: Application) {
     timeStyle: "short",
   });
 
-  const rows = APPLICATION_FIELDS.map(([label, key]) => {
+  const rows = APPLICATION_FIELDS.concat([["Interest / Unit", "interest"]]).map(([label, key]) => {
     const raw = a[key];
     const value = raw != null && String(raw).trim() !== "" ? String(raw) : "—";
     return `<tr><th>${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`;
@@ -1014,6 +1014,95 @@ function AiScoreBadge({ score }: { score?: number | null }) {
 
 // ── Applications Tab ───────────────────────────────────────────────────────────
 
+interface Correction {
+  id: string;
+  reason: string;
+  note: string;
+  score: number;
+  summary: string;
+  createdAt: string;
+}
+
+function ReviewTools({ app, reload }: { app: Application; reload: () => void }) {
+  const [units, setUnits] = useState<Listing[]>([]);
+  const [history, setHistory] = useState<Correction[]>([]);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const url = `/api/applications/${app.id}/review`;
+  const loadHistory = useCallback(async () => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error();
+    setHistory(await response.json());
+  }, [url]);
+
+  useEffect(() => {
+    loadHistory().catch(() => setMessage("Could not load feedback."));
+    fetch("/api/listings?status=available").then(async response => {
+      if (!response.ok) throw new Error();
+      setUnits(await response.json());
+    }).catch(() => setMessage("Could not load homes."));
+  }, [loadHistory]);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = Object.fromEntries(new FormData(form));
+    setBusy(true);
+    try {
+      const response = await fetch(url, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...data, previousUnit: app.listingId ?? null, score: app.aiScore, summary: app.aiSummary })
+      });
+      if (!response.ok) throw new Error();
+      form.reset();
+      if (data.listingId) {
+        setMessage("Unit updated. Review the new rent before scoring.");
+        reload();
+      } else {
+        setMessage("Feedback saved for review.");
+        await loadHistory();
+      }
+    } catch {
+      setMessage("Could not confirm the update. Refresh the application and check the details.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <div className="mb-5 space-y-3 rounded-lg border border-gray-300 bg-white p-4">
+    <p className="font-semibold">{app.interest || "No unit assigned"}{app.rentPrice ? ` · $${app.rentPrice}/mo` : ""}</p>
+    <form onSubmit={submit} className="flex flex-wrap gap-2">
+      <select required aria-label="Choose confirmed unit" name="listingId" className="max-w-full rounded border border-gray-500 p-2">
+        <option value="">Choose confirmed unit</option>
+        {units.filter(unit => unit.rentPrice > 0 && (unit.id !== app.listingId || unit.rentPrice !== app.rentPrice)).map(unit =>
+          <option key={unit.id} value={unit.id}>{unit.title} · ${unit.rentPrice}/mo</option>)}
+      </select>
+      <button disabled={busy} className="rounded bg-blue-900 px-4 py-2 text-white">Assign unit</button>
+    </form>
+    {!!app.aiScore && !app.manualReviewRequested && <details>
+      <summary className="cursor-pointer font-semibold text-blue-900">Correct assessment</summary>
+      <form onSubmit={submit} className="mt-3 grid gap-2">
+        <select name="reason" aria-label="Reason for correction" className="rounded border border-gray-500 p-2">
+          <option>Missing information</option><option>Incorrect fact</option>
+          <option>Rule applied incorrectly</option><option>Unclear explanation</option>
+        </select>
+        <label>What was missed? Describe the correction without personal details.
+          <textarea required name="note" maxLength={500} className="block w-full rounded border border-gray-500 p-2" />
+        </label>
+        <button disabled={busy} className="justify-self-start rounded bg-blue-900 px-4 py-2 text-white">Save feedback</button>
+      </form>
+      <p className="mt-2">Policy changes require separate review, testing and approval.</p>
+    </details>}
+    {history.length > 0 && <details><summary className="cursor-pointer">Feedback history ({history.length})</summary>
+      {history.map(item => <div className="mt-2 break-words" key={item.id}>
+        <strong>{item.reason} · {item.createdAt} UTC</strong>
+        <p>{item.note}</p><p>Original assessment {item.score}/10 · {item.summary}</p>
+      </div>)}
+    </details>}
+    <p role="status">{message}</p>
+  </div>;
+}
+
 function ApplicationsTab() {
   const [apps, setApps] = useState<Application[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -1208,7 +1297,7 @@ function ApplicationsTab() {
                   <tr className="border-b border-gray-200 bg-gray-50">
                     <td colSpan={7} className="px-4 py-5">
                       {/* AI Screening Result Card */}
-                      {a.aiScore != null && a.aiScore > 0 ? (
+                      {!a.rentPrice && !a.manualReviewRequested ? <p>Assign a unit before scoring.</p> : a.aiScore != null && a.aiScore > 0 ? (
                         <div
                           className={`mb-5 rounded-lg p-4 border-l-4 bg-white shadow-sm ${
                             a.aiScore >= 8
@@ -1273,6 +1362,7 @@ function ApplicationsTab() {
                         </div>
                       )}
 
+                      {editingId !== a.id && <ReviewTools key={a.id} app={a} reload={load} />}
                       {/* Field grid — view or edit mode */}
                       {editingId === a.id ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-3 text-sm mb-5">

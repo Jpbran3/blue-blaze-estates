@@ -192,3 +192,20 @@ test("screening uses a live model and reads the reply by block type", () => {
   }
   assert.equal(/content\[0\]/.test(source), false, "find the text block by type, not content[0]");
 });
+
+test("applications require available homes and use the server rent", () => {
+  const route = fs.readFileSync("app/api/applications/route.ts", "utf8");
+  const guard = route.indexOf('!listing || listing.status !== "available" || listing.rentPrice <= 0');
+  assert.ok(guard >= 0 && guard < route.indexOf("prisma.application.create"));
+  assert.match(route, /const rentPrice = listing.rentPrice/);
+  assert.match(route, /interest: listing.title/);
+});
+
+test("reassignment clears stale scores and feedback stays outside the model", () => {
+  const review = fs.readFileSync("app/api/applications/[id]/review/route.ts", "utf8");
+  assert.equal(review.match(/await isAuthenticated\(\)/g)?.length, 2);
+  assert.match(review, /rentPrice: unit.rentPrice, aiScore: null, aiSummary: null/);
+  assert.match(review, /app.aiSummary !== body.summary/);
+  assert.doesNotMatch(review, /screenTenant/);
+  assert.doesNotMatch(payload, /feedback/i);
+});

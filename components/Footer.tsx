@@ -63,8 +63,8 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/apply" className="hover:text-white transition-colors">
-                  Apply Now
+                <Link href="/homes" className="hover:text-white transition-colors">
+                  View Available Homes
                 </Link>
               </li>
               <li>

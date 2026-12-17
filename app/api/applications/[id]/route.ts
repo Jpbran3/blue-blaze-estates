@@ -11,7 +11,7 @@ const EDITABLE_FIELDS = [
   "applicantName",
   "phone",
   "email",
-  "interest",
+
   "presentAddress",
   "townStateZip",
   "birthDate",
@@ -78,7 +78,7 @@ export async function PUT(
   // submission but silently re-screening on the next admin edit would break the
   // promise made on the form and in the privacy policy.
   const hasContentChanges = EDITABLE_FIELDS.some((f) => f in body);
-  if (hasContentChanges && !application.manualReviewRequested) {
+  if (hasContentChanges && !application.manualReviewRequested && application.rentPrice) {
     const result = await screenTenant(application, application.rentPrice);
 
     // Only write the new score if the AI call actually succeeded (score > 0).
@@ -86,7 +86,7 @@ export async function PUT(
     // so the admin doesn't see their real score disappear.
     if (result.score > 0) {
       const rescreened = await prisma.application.update({
-        where: { id },
+        where: { id, listingId: application.listingId, rentPrice: application.rentPrice },
         data: { aiScore: result.score, aiSummary: result.summary },
       });
       return NextResponse.json(rescreened);
